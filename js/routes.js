@@ -4,6 +4,7 @@ import VerifiedCsvList from './pages/VerifiedCsvList.js';
 import Leaderboard from './pages/Leaderboard.js';
 import Roulette from './pages/Roulette.js';
 import BonusInstrumentList from './pages/BonusInstrumentList.js';
+import FootDL from './pages/FootDL.js';
 import StatsViewer from './pages/StatsViewer.js';
 import Home from './pages/Home.js';
 
@@ -21,4 +22,6 @@ export default [
     { path: '/roulette', component: Roulette },
     { path: '/bonus-instrument-list', component: BonusInstrumentList },
     { path: '/bonus-instrument-list/:entry', component: BonusInstrumentList },
+    { path: '/footdl', component: FootDL },
+    { path: '/footdl/:entry', component: FootDL },
 ];

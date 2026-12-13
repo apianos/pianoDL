@@ -213,6 +213,15 @@ main.dark .page-list .data-status--warning {
 .page-list .bonus-instrument-player {
     font-size: 0.75rem;
 }
+.page-list .footdl-empty {
+    display: flex;
+    height: 100%;
+    justify-content: center;
+    align-items: center;
+}
+.page-list .footdl-notes {
+    white-space: pre-wrap;
+}
 .page-list .list .level.error button {
     color: var(--color-error);
     cursor: not-allowed;
