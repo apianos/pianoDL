@@ -79,7 +79,7 @@ export default {
                         {{ dataStatus.message }}
                     </p>
                     <p v-for="error in errors" :key="error" class="error">{{ error }}</p>
-                    <p class="type-label-md">FootDL ranks levels completed using foot controls.</p>
+                    <p class="type-label-md">FootDL ranks levels beaten with feet</p>
                     <h3><a :href="remoteCsv" target="_blank" rel="noreferrer noopener">FootDL Spreadsheet</a></h3>
                 </div>
             </div>
