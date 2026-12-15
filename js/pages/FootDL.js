@@ -71,6 +71,23 @@ export default {
                         <span v-if="entry.video"> • </span>
                         <button class="link-btn" @click="copyShareLink">{{ copied ? '✓ Copied link!' : 'Copy share link' }}</button>
                     </p>
+                    <div class="victors-section" v-if="relatedEntries.length > 0">
+                        <h2 class="type-title-lg">Other Victors</h2>
+                        <table class="records">
+                            <tr v-for="related in relatedEntries" :key="related.id">
+                                <td class="achievement-rank">
+                                    <p>#{{ related.rawRank || '—' }}</p>
+                                </td>
+                                <td class="user">
+                                    <a v-if="related.video" :href="related.video" target="_blank" rel="noreferrer noopener" class="type-label-lg">{{ related.player || 'Unknown' }}</a>
+                                    <p v-else class="type-label-lg">{{ related.player || 'Unknown' }}</p>
+                                </td>
+                                <td class="date">
+                                    <p>{{ related.date || 'Unknown' }}</p>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
                 </div>
             </div>
             <div class="meta-container">
@@ -88,6 +105,7 @@ export default {
     data: () => ({
         loading: true,
         list: [],
+        allEntries: [],
         selected: 0,
         errors: [],
         copied: false,
@@ -115,6 +133,19 @@ export default {
             } catch {
                 return false;
             }
+        },
+        relatedEntries() {
+            if (!this.entry) return [];
+
+            const currentName = this.entry.name.trim().toLowerCase();
+            return this.allEntries
+                .filter((item) => item.id !== this.entry.id
+                    && item.name.trim().toLowerCase() === currentName)
+                .sort((a, b) => {
+                    const dateA = a.date ? new Date(a.date) : new Date(0);
+                    const dateB = b.date ? new Date(b.date) : new Date(0);
+                    return dateA - dateB;
+                });
         },
     },
     methods: {
@@ -170,9 +201,10 @@ export default {
 
             const getValue = (row, column, fallbackIndex) =>
                 (row[column < 0 ? fallbackIndex : column] || '').trim();
-            const entries = rows.slice(1).map((row) => {
+            const entries = rows.slice(1).map((row, id) => {
                 const rawRank = getValue(row, columns.rank, 0);
                 return {
+                    id,
                     rawRank,
                     name: getValue(row, columns.name, 1),
                     notes: getValue(row, columns.notes, 2),
@@ -185,6 +217,7 @@ export default {
                 };
             }).filter((entry) => entry.name);
 
+            this.allEntries = entries;
             this.list = assignSlugsAndHashes(entries
                 .filter((entry) => !isPastRank(entry.rawRank, entry.tag)
                     && entry.verifier.toLowerCase() === 'y')
