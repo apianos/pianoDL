@@ -1,0 +1,83 @@
+name: Refresh spreadsheet backups
+
+on:
+  schedule:
+    - cron: '17 */3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-spreadsheet-backups
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch and validate published CSVs
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          base='https://docs.google.com/spreadsheets/d/e/2PACX-1vS4hK8Pul9plvCZ0XYWEqQMFVEmPg50fsoUQeKg3Y6BuBEEiG8BE4UtmNxDG_xvgAZ_uZPXl5eptf5A/pub'
+          changelog_tmp="$(mktemp)"
+          achievements_tmp="$(mktemp)"
+          stats_tmp="$(mktemp)"
+          trap 'rm -f "$changelog_tmp" "$achievements_tmp" "$stats_tmp"' EXIT
+
+          curl --fail --location --silent --show-error --retry 3 --max-time 60 \
+            "$base?gid=844974805&single=true&output=csv" --output "$changelog_tmp"
+          curl --fail --location --silent --show-error --retry 3 --max-time 60 \
+            "$base?gid=702241830&single=true&output=csv" --output "$achievements_tmp"
+          curl --fail --location --silent --show-error --retry 3 --max-time 60 \
+            "$base?gid=1658804691&single=true&output=csv" --output "$stats_tmp"
+
+          perl -pi -e 's/\r\n/\n/g; s/[ \t]+$//' "$changelog_tmp" "$achievements_tmp" "$stats_tmp"
+
+          changelog_header="$(head -n 1 "$changelog_tmp" | tr -d '\r')"
+          achievements_header="$(head -n 1 "$achievements_tmp" | tr -d '\r')"
+          stats_header="$(head -n 1 "$stats_tmp" | tr -d '\r')"
+
+          if [[ "$changelog_header" != 'Timestamp,Type,Player,Level/Run,Details/Rank,Difficulty,Video' ]]; then
+            echo 'Published changelog CSV has an unexpected header.' >&2
+            exit 1
+          fi
+          if [[ "$achievements_header" != '#,Name,Notes,Player,'* ]]; then
+            echo 'Published achievement CSV has an unexpected header.' >&2
+            exit 1
+          fi
+          if [[ "$stats_header" != 'Rank,Player,Points,Achievements,Summands' ]]; then
+            echo 'Published stats CSV has an unexpected header.' >&2
+            exit 1
+          fi
+
+          for file in "$changelog_tmp" "$achievements_tmp" "$stats_tmp"; do
+            if [[ "$(wc -l < "$file")" -lt 2 ]]; then
+              echo 'A published CSV contains no data rows.' >&2
+              exit 1
+            fi
+          done
+
+          cmp -s "$changelog_tmp" data/changelog.csv || cp "$changelog_tmp" data/changelog.csv
+          cmp -s "$achievements_tmp" 'data/pianoDL - piano achievement list (30).csv' \
+            || cp "$achievements_tmp" 'data/pianoDL - piano achievement list (30).csv'
+          cmp -s "$stats_tmp" 'data/achievement_leaderboard (1).csv' \
+            || cp "$stats_tmp" 'data/achievement_leaderboard (1).csv'
+
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add -- \
+            data/changelog.csv \
+            'data/pianoDL - piano achievement list (30).csv' \
+            'data/achievement_leaderboard (1).csv'
+
+          if git diff --cached --quiet; then
+            echo 'Spreadsheet backups are already current.'
+          else
+            git commit -m 'Refresh spreadsheet CSV backups'
+            git push
+          fi

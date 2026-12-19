@@ -170,12 +170,12 @@ export function shuffle(array) {
     return array;
 }
 
-export async function fetchCsvPrefer(remoteUrl, localPath, timeoutMs = 6000) {
+export async function fetchCsvPrefer(remoteUrl, localPath, timeoutMs = 15000) {
     const result = await fetchCsvPreferWithStatus(remoteUrl, localPath, timeoutMs);
     return result.text;
 }
 
-export async function fetchCsvPreferWithStatus(remoteUrl, localPath, timeoutMs = 6000) {
+export async function fetchCsvPreferWithStatus(remoteUrl, localPath, timeoutMs = 15000) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), timeoutMs);
     try {
