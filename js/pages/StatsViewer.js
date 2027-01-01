@@ -474,9 +474,10 @@ export default {
                 };
 
                 if (isLevelCompletion) {
-                    profile.completedLevels.push(item);
                     if (isVerified) {
                         profile.verifiedLevels.push(item);
+                    } else {
+                        profile.completedLevels.push(item);
                     }
                 } else {
                     profile.runs.push(item);
